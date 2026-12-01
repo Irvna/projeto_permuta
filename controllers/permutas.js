@@ -80,12 +80,26 @@ const buscarPermutaID = async (req, res) => {
 const alterarPermuta = async (req, res) => {
     try {
         const { id } = req.params;
-        const body = req.body;
-        const permutaAtualizada = await Permuta.findByIdAndUpdate(id, body, { returnDocument: 'after' });
+        const usuario = req.usuario.id;
+        const permuta = await Permuta.findById(id);
 
-        if (!permutaAtualizada) {
+        if (!permuta) {
             return res.status(404).json({ error: "Permuta não encontrada." });
         }
+
+        const dono = permuta.servidor1.toString() === usuario;
+        const interessado = permuta.servidor2?.toString() === usuario;
+        const querSolicitar = !permuta.servidor2 && req.body.servidor2 === usuario;
+
+        if (!dono && !interessado && !querSolicitar){
+            return res.status(403).json({ erro: true, mensagem: "Sem permissão." });
+        }
+
+        const campos = {};
+        if (req.body.status !== undefined) campos.status = req.body.status;
+        if (req.body.servidor2 !== undefined) campos.servidor2 = req.body.servidor2;
+
+        const permutaAtualizada = await Permuta.findByIdAndUpdate(id, campos, { returnDocument: 'after', runValidators: true });
 
         res.status(200).json(permutaAtualizada);
     } catch (error) {
@@ -96,11 +110,15 @@ const alterarPermuta = async (req, res) => {
 const excluirPermuta = async (req, res) => {
     try {
         const { id } = req.params;
-        const permutaDeletada = await Permuta.findByIdAndDelete(id);
+        const permutaDeletada = await Permuta.findById(id);
 
         if (!permutaDeletada) {
             return res.status(404).json({ error: "Permuta não encontrada." });
+        } else if (permutaDeletada.servidor1.toString() !== req.usuario.id) {
+            return res.status(403).json({ erro: true, mensagem: "Só o dono pode apagar." });
         }
+
+        await permutaDeletada.deleteOne();
 
         res.status(200).json({ message: "Permuta deletada com sucesso!" });
     } catch (error) {

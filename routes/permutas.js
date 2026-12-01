@@ -10,10 +10,10 @@ router.get('/permutas', verificarToken, buscarTodasPermutas);
 
 router.get('/permutas/usuario', verificarToken, buscarPermutasUsuario);
 
-router.get('/permutas/:id', buscarPermutaID);
+router.get('/permutas/:id', verificarToken, buscarPermutaID);
 
-router.put('/permutas/:id', alterarPermuta);
+router.put('/permutas/:id', verificarToken, alterarPermuta);
 
-router.delete('/permutas/:id', excluirPermuta);
+router.delete('/permutas/:id', verificarToken, excluirPermuta);
 
 export default router;
