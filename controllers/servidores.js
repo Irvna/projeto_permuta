@@ -84,7 +84,7 @@ const loginServidor = async (req, res) => {
 
 const buscarTodosServidores = async (req, res) => {
     try {
-        const servidores = await Servidor.find();
+        const servidores = await Servidor.find().select('-senha');
 
         res.status(200).json(servidores);
     } catch (error) {
@@ -95,7 +95,7 @@ const buscarTodosServidores = async (req, res) => {
 const buscarServidorID = async (req, res) => {
     try {
         const { id } = req.params;
-        const servidores = await Servidor.findById(id);
+        const servidores = await Servidor.findById(id).select('-senha');
 
         if (!servidores) {
             return res.status(404).json("Servidor não encontrado.");
@@ -112,11 +112,15 @@ const alterarServidor = async (req, res) => {
         const { id } = req.params;
         const body = req.body;
 
+        if (id !== req.usuario.id) {
+            return res.status(403).json({ erro: true, mensagem: "Você só pode mexer na sua própria conta." });
+        }
+
         if (body.senha) {
             body.senha = await bcrypt.hash(body.senha, RANDOM_PASSWORD);
         }
 
-        const servidorAtualizado = await Servidor.findByIdAndUpdate(id, body, { returnDocument: 'after' });
+        const servidorAtualizado = await Servidor.findByIdAndUpdate(id, body, { returnDocument: 'after', runValidators: true }).select('-senha');
 
         if (!servidorAtualizado) {
             return res.status(404).json({ error: "Servidor não encontrado." });
@@ -132,6 +136,10 @@ const excluirServidor = async (req, res) => {
     try {
         const { id } = req.params;
         const servidorDeletada = await Servidor.findByIdAndDelete(id);
+
+        if (id !== req.usuario.id) {
+            return res.status(403).json({ erro: true, mensagem: "Você só pode mexer na sua própria conta." });
+        }
 
         if (!servidorDeletada) {
             return res.status(404).json({ error: "Servidor não encontrado." });
